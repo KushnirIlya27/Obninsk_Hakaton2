@@ -26,4 +26,5 @@ urlpatterns = [
     path("coordinator/activities/<int:activity_id>/review/", views.review),
     path("coordinator/redemptions/", views.coordinator_redemptions),
     path("coordinator/redemptions/<int:redemption_id>/issue/", views.issue),
+    path("leaderboard/", views.leaderboard, name="leaderboard"),
 ]

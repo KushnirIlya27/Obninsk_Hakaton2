@@ -27,6 +27,23 @@ from .services import (
 )
 
 
+def get_achievements(hours, coins, events_count):
+    """Возвращает список всех достижений с флагом unlocked (получено или нет)"""
+    return [
+        {"id": "first_step", "title": "Первый шаг", "desc": "1 час", "icon": "🌱", "unlocked": hours >= 1},
+        {"id": "helper", "title": "Помощник", "desc": "10 часов", "icon": "🤝", "unlocked": hours >= 10},
+        {"id": "pro", "title": "Профи", "desc": "50 часов", "icon": "🏆", "unlocked": hours >= 50},
+        {"id": "legend", "title": "Легенда", "desc": "100 часов", "icon": "🌟", "unlocked": hours >= 100},
+        
+        {"id": "beginner", "title": "Новичок", "desc": "1 мероприятие", "icon": "🎯", "unlocked": events_count >= 1},
+        {"id": "active", "title": "Активист", "desc": "5 мероприятий", "icon": "🔥", "unlocked": events_count >= 5},
+        {"id": "veteran", "title": "Ветеран", "desc": "10 мероприятий", "icon": "🎖️", "unlocked": events_count >= 10},
+        
+        {"id": "saver", "title": "Копилка", "desc": "100 койнов", "icon": "💰", "unlocked": coins >= 100},
+        {"id": "rich", "title": "Богач", "desc": "500 койнов", "icon": "💎", "unlocked": coins >= 500},
+    ]
+
+
 def endpoint(methods, *, public=False):
     def decorator(view):
         @require_http_methods(methods)
@@ -257,8 +274,17 @@ def rewards(request):
 
 @endpoint(["GET"])
 def me(request):
-    # Делаем один запрос к базе
     profile = VolunteerProfile.objects.filter(user=request.user).first()
+    
+    total_hours = float(profile.confirmed_hours) if profile else 0
+    balance = profile.balance if profile else 0
+    # Считаем, сколько мероприятий человек реально закрыл
+    approved_events = Activity.objects.filter(volunteer=request.user, status="approved").count()
+    
+    # Получаем список достижений
+    achievements = get_achievements(total_hours, balance, approved_events)
+    achievements_count = sum(1 for a in achievements if a["unlocked"])
+
     return JsonResponse(
         {
             "id": request.user.pk,
@@ -267,16 +293,16 @@ def me(request):
             "email": request.user.email,
             "phone": (profile.phone or "") if profile else "",
             "info": (profile.group or "") if profile else "",
-            "volunteer_type": (profile.volunteer_type or "") if profile else "", # <--- ДОБАВЛЕНО
-            "can_issue": request.user.is_staff
-            and request.user.has_perm("catalog.fulfill_redemption"),
-            "can_manage_events": request.user.is_staff
-            and request.user.has_perm("catalog.add_event"),
-            "balance": profile.balance if profile else 0,
+            "volunteer_type": (profile.volunteer_type or "") if profile else "",
+            "can_issue": request.user.is_staff and request.user.has_perm("catalog.fulfill_redemption"),
+            "can_manage_events": request.user.is_staff and request.user.has_perm("catalog.add_event"),
+            "balance": balance,
             "confirmed_hours": str(profile.confirmed_hours) if profile else "0.0",
             "is_staff": request.user.is_staff,
-            "can_review": request.user.is_staff
-            and request.user.has_perm("catalog.review_activity"),
+            "can_review": request.user.is_staff and request.user.has_perm("catalog.review_activity"),
+            # ДОБАВЛЕНО:
+            "achievements": achievements,
+            "achievements_count": achievements_count,
         }
     )
 
@@ -515,6 +541,64 @@ def event_templates(request):
     obj.full_clean()
     obj.save()
     return JsonResponse(template_data(obj), status=201)
+
+
+from datetime import timedelta
+
+@endpoint(["GET"], public=True)
+def leaderboard(request):
+    from django.db.models import Count, Q
+    period = request.GET.get("period", "all")
+    
+    # Аннотируем каждый профиль количеством его подтвержденных активностей
+    profiles = VolunteerProfile.objects.select_related("user").exclude(user__is_staff=True).annotate(
+        approved_events=Count('user__activities', filter=Q(user__activities__status='approved'))
+    )
+
+    if period == "all":
+        profiles = profiles.order_by("-confirmed_hours")[:50]
+        results = []
+        for p in profiles:
+            hours = float(p.confirmed_hours)
+            ach_count = sum(1 for a in get_achievements(hours, p.balance, p.approved_events) if a["unlocked"])
+            results.append({
+                "username": p.user.username,
+                "hours": hours,
+                "coins": p.balance,
+                "level": int(hours // 10) + 1,
+                "achievements_count": ach_count, # <--- ДОБАВЛЕНО
+            })
+    else:
+        days = 30 if period == "month" else 180
+        start_date = timezone.now() - timedelta(days=days)
+        
+        stats = (
+            Activity.objects.filter(status="approved", reviewed_at__gte=start_date)
+            .values("volunteer__username", "volunteer__volunteerprofile__balance", "volunteer__volunteerprofile__confirmed_hours")
+            .annotate(
+                total_hours=Sum("confirmed_hours"),
+                total_coins=Sum("coins_awarded"),
+                events_count=Count("id")
+            )
+            .order_by("-total_hours")[:50]
+        )
+        
+        results = []
+        for s in stats:
+            # Для периода берем общие ачивки (так логичнее, они же не сгорают)
+            total_h = float(s["volunteer__volunteerprofile__confirmed_hours"] or 0)
+            total_c = int(s["volunteer__volunteerprofile__balance"] or 0)
+            ach_count = sum(1 for a in get_achievements(total_h, total_c, s["events_count"]) if a["unlocked"])
+            
+            results.append({
+                "username": s["volunteer__username"],
+                "hours": float(s["total_hours"] or 0),
+                "coins": int(s["total_coins"] or 0),
+                "level": int(total_h // 10) + 1,
+                "achievements_count": ach_count, # <--- ДОБАВЛЕНО
+            })
+
+    return JsonResponse({"results": results})
 
 
 @endpoint(["POST"])
