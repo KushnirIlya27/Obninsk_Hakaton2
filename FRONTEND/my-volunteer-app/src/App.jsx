@@ -12,16 +12,20 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import ThemeToggle from "./components/ThemeToggle";
 import AuthProvider from "./auth/AuthProvider";
 
+// 1. НЕ ЗАБУДЬ ИМПОРТИРОВАТЬ СТРАНИЦУ ЛИДЕРОВ
+import LeaderboardPage from "./LeaderboardPage"; 
+
 export default function App() {
   return (
     <AuthProvider>
-      {/* ИЗМЕНЕНО: добавлены relative и min-h-screen для правильного позиционирования */}
-      <div className="app-shell relative min-h-screen">
+      <div className="app-shell relative h-full">
         <Routes>
           <Route path="/" element={<WelcomePage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/coordinator" element={<CoordinatorPage />} />
           <Route path="/volunteer" element={<VolunteerPage />} />
+          
+          {/* БЛОК КАБИНЕТА ВОЛОНТЕРА (Сюда мы добавляем новые страницы) */}
           <Route
             path="/dashboard"
             element={
@@ -32,8 +36,14 @@ export default function App() {
           >
             <Route index element={<VolunteerDashboard />} />
             <Route path="rewards" element={<VolunteerRewards />} />
+            
+            {/* 2. ВОТ ОНА, НАША НОВАЯ СТРОЧКА ДЛЯ ЛИДЕРОВ */}
+            <Route path="leaderboard" element={<LeaderboardPage />} /> 
+            
             <Route path="profile" element={<VolunteerProfile />} />
           </Route>
+          {/* КОНЕЦ БЛОКА КАБИНЕТА ВОЛОНТЕРА */}
+
           <Route
             path="/coordinator-dashboard"
             element={
@@ -45,7 +55,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         
-        {/* ИЗМЕНЕНО: Кнопка темы вынесена в fixed-контейнер, чтобы не влиять на высоту */}
+        {/* Кнопка темы висит поверх, не мешая скроллу */}
         <div className="fixed bottom-6 left-6 z-50">
           <ThemeToggle />
         </div>
