@@ -26,9 +26,10 @@ export default function VolunteerDashboard() {
   const [message, setMessage] = useState("");
   const [report, setReport] = useState(null);
   
-  // Фильтры
+  // === ФИЛЬТРЫ ===
   const [filterType, setFilterType] = useState("all"); 
-  const [selectedDate, setSelectedDate] = useState(""); // <--- НОВОЕ СОСТОЯНИЕ ДЛЯ ДАТЫ
+  const [startDate, setStartDate] = useState(""); // Дата "С"
+  const [endDate, setEndDate] = useState("");     // Дата "По"
 
   const own = new Map(
     (activities.data?.results || []).map((activity) => [
@@ -56,16 +57,30 @@ export default function VolunteerDashboard() {
     }
   }
 
-  // НОВАЯ ФИЛЬТРАЦИЯ (тип + дата)
+  // === НОВАЯ ЛОГИКА ФИЛЬТРАЦИИ (ТИП + ДИАПАЗОН ДАТ) ===
   const filteredEvents = (events.data?.results || []).filter((event) => {
     // 1. Проверка по направлению
     const matchesType = filterType === "all" || event.volunteer_type === filterType;
     
-    // 2. Проверка по дате (сравниваем первые 10 символов ISO-строки "2026-11-18T10:00:00" с "2026-11-18")
-    const matchesDate = selectedDate ? event.starts_at.startsWith(selectedDate) : true;
+    // 2. Проверка по диапазону дат
+    // Берем только дату из строки формата "2026-11-18T10:00:00" (первые 10 символов)
+    const eventDate = event.starts_at.split('T')[0];
+    
+    // Если выбрана дата "С", проверяем, что мероприятие начинается не раньше неё
+    const matchesStart = !startDate || eventDate >= startDate;
+    
+    // Если выбрана дата "По", проверяем, что мероприятие начинается не позже неё
+    const matchesEnd = !endDate || eventDate <= endDate;
 
-    return matchesType && matchesDate;
+    return matchesType && matchesStart && matchesEnd;
   });
+
+  // Функция сброса всех фильтров
+  const resetFilters = () => {
+    setStartDate("");
+    setEndDate("");
+    setFilterType("all");
+  };
 
   return (
     <main className="page-shell">
@@ -86,39 +101,40 @@ export default function VolunteerDashboard() {
       </section>
       
       {/* ОБНОВЛЕННАЯ ШАПКА КАТАЛОГА С ФИЛЬТРАМИ */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 mb-6">
         <div>
           <p className="eyebrow">Каталог</p>
           <h2 className="text-3xl font-bold">Мероприятия ИАТЭ</h2>
         </div>
         
-        <div className="flex flex-col sm:flex-row flex-wrap items-center gap-3">
+        <div className="flex flex-col lg:flex-row flex-wrap items-center gap-3">
           
-          {/* НОВЫЙ БЛОК: Выбор даты */}
-          <div className="relative w-full sm:w-auto">
-            <input 
-              type="date"
-              value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
-              className="field py-2 px-3 sm:px-4 rounded-xl border border-slate-200 text-sm cursor-pointer bg-white w-full outline-none focus:border-blue-500 text-slate-700"
-              title="Выберите дату мероприятия"
-            />
-            {/* Кнопка сброса даты (крестик), появляется только если дата выбрана */}
-            {selectedDate && (
-              <button 
-                onClick={() => setSelectedDate("")}
-                className="absolute right-8 top-1/2 -translate-y-1/2 text-slate-400 hover:text-red-500 transition-colors"
-                title="Сбросить дату"
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            )}
+          {/* НОВЫЙ БЛОК: Выбор промежутка времени */}
+          <div className="flex items-center gap-2 w-full lg:w-auto">
+            <div className="relative flex-1">
+              <span className="absolute -top-2 left-2 bg-white px-1 text-[10px] text-slate-500 font-medium rounded">От</span>
+              <input 
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="field py-2 px-3 rounded-xl border border-slate-200 text-sm cursor-pointer bg-white w-full outline-none focus:border-blue-500 text-slate-700"
+              />
+            </div>
+            <span className="text-slate-400 font-bold">—</span>
+            <div className="relative flex-1">
+              <span className="absolute -top-2 left-2 bg-white px-1 text-[10px] text-slate-500 font-medium rounded">До</span>
+              <input 
+                type="date"
+                value={endDate}
+                min={startDate} // Браузер не даст выбрать дату раньше, чем startDate
+                onChange={(e) => setEndDate(e.target.value)}
+                className="field py-2 px-3 rounded-xl border border-slate-200 text-sm cursor-pointer bg-white w-full outline-none focus:border-blue-500 text-slate-700"
+              />
+            </div>
           </div>
 
           <select 
-            className="field py-2 px-4 rounded-xl border border-slate-200 text-sm cursor-pointer bg-white w-full sm:w-auto outline-none focus:border-blue-500"
+            className="field py-2 px-4 rounded-xl border border-slate-200 text-sm cursor-pointer bg-white w-full lg:w-auto outline-none focus:border-blue-500"
             value={filterType}
             onChange={(e) => setFilterType(e.target.value)}
           >
@@ -132,7 +148,7 @@ export default function VolunteerDashboard() {
             <option value="scientific">Научное</option>
           </select>
 
-          <button className="secondary-button whitespace-nowrap w-full sm:w-auto" onClick={reload}>
+          <button className="secondary-button whitespace-nowrap w-full lg:w-auto" onClick={reload}>
             Обновить
           </button>
         </div>
@@ -151,9 +167,9 @@ export default function VolunteerDashboard() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
           </svg>
           <p>По выбранным фильтрам мероприятий не найдено.</p>
-          {(selectedDate || filterType !== "all") && (
+          {(startDate || endDate || filterType !== "all") && (
             <button 
-              onClick={() => { setSelectedDate(""); setFilterType("all"); }}
+              onClick={resetFilters}
               className="mt-4 text-blue-600 hover:underline text-sm font-medium"
             >
               Сбросить фильтры
