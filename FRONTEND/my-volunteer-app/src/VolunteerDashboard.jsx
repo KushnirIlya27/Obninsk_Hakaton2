@@ -26,8 +26,9 @@ export default function VolunteerDashboard() {
   const [message, setMessage] = useState("");
   const [report, setReport] = useState(null);
   
-  // НОВОЕ: Состояние для фильтра
+  // Фильтры
   const [filterType, setFilterType] = useState("all"); 
+  const [selectedDate, setSelectedDate] = useState(""); // <--- НОВОЕ СОСТОЯНИЕ ДЛЯ ДАТЫ
 
   const own = new Map(
     (activities.data?.results || []).map((activity) => [
@@ -55,10 +56,15 @@ export default function VolunteerDashboard() {
     }
   }
 
-  // НОВОЕ: Фильтрация мероприятий
+  // НОВАЯ ФИЛЬТРАЦИЯ (тип + дата)
   const filteredEvents = (events.data?.results || []).filter((event) => {
-    if (filterType === "all") return true;
-    return event.volunteer_type === filterType;
+    // 1. Проверка по направлению
+    const matchesType = filterType === "all" || event.volunteer_type === filterType;
+    
+    // 2. Проверка по дате (сравниваем первые 10 символов ISO-строки "2026-11-18T10:00:00" с "2026-11-18")
+    const matchesDate = selectedDate ? event.starts_at.startsWith(selectedDate) : true;
+
+    return matchesType && matchesDate;
   });
 
   return (
@@ -79,16 +85,40 @@ export default function VolunteerDashboard() {
         <img src={hero} alt="" className="hidden md:block w-52 h-44 object-contain" />
       </section>
       
-      {/* ОБНОВЛЕННАЯ ШАПКА КАТАЛОГА С ФИЛЬТРОМ */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+      {/* ОБНОВЛЕННАЯ ШАПКА КАТАЛОГА С ФИЛЬТРАМИ */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
         <div>
           <p className="eyebrow">Каталог</p>
           <h2 className="text-3xl font-bold">Мероприятия ИАТЭ</h2>
         </div>
         
-        <div className="flex flex-col sm:flex-row items-center gap-3">
+        <div className="flex flex-col sm:flex-row flex-wrap items-center gap-3">
+          
+          {/* НОВЫЙ БЛОК: Выбор даты */}
+          <div className="relative w-full sm:w-auto">
+            <input 
+              type="date"
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
+              className="field py-2 px-3 sm:px-4 rounded-xl border border-slate-200 text-sm cursor-pointer bg-white w-full outline-none focus:border-blue-500 text-slate-700"
+              title="Выберите дату мероприятия"
+            />
+            {/* Кнопка сброса даты (крестик), появляется только если дата выбрана */}
+            {selectedDate && (
+              <button 
+                onClick={() => setSelectedDate("")}
+                className="absolute right-8 top-1/2 -translate-y-1/2 text-slate-400 hover:text-red-500 transition-colors"
+                title="Сбросить дату"
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            )}
+          </div>
+
           <select 
-            className="field py-2 px-4 rounded-xl border border-slate-200 text-sm cursor-pointer bg-white"
+            className="field py-2 px-4 rounded-xl border border-slate-200 text-sm cursor-pointer bg-white w-full sm:w-auto outline-none focus:border-blue-500"
             value={filterType}
             onChange={(e) => setFilterType(e.target.value)}
           >
@@ -101,7 +131,8 @@ export default function VolunteerDashboard() {
             <option value="zoo">Зооволонтёрство</option>
             <option value="scientific">Научное</option>
           </select>
-          <button className="secondary-button whitespace-nowrap" onClick={reload}>
+
+          <button className="secondary-button whitespace-nowrap w-full sm:w-auto" onClick={reload}>
             Обновить
           </button>
         </div>
@@ -113,9 +144,21 @@ export default function VolunteerDashboard() {
       <ResourceError error={activities.error} retry={activities.reload} />
       {(events.loading || activities.loading) && <Loading />}
       
+      {/* Сообщение, если по фильтрам ничего не найдено */}
       {!events.loading && filteredEvents.length === 0 && (
-        <div className="panel text-slate-500">
-          По выбранному направлению мероприятий пока нет.
+        <div className="panel text-slate-500 flex flex-col items-center justify-center py-12 text-center">
+          <svg className="w-12 h-12 text-slate-300 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <p>По выбранным фильтрам мероприятий не найдено.</p>
+          {(selectedDate || filterType !== "all") && (
+            <button 
+              onClick={() => { setSelectedDate(""); setFilterType("all"); }}
+              className="mt-4 text-blue-600 hover:underline text-sm font-medium"
+            >
+              Сбросить фильтры
+            </button>
+          )}
         </div>
       )}
       
@@ -133,7 +176,6 @@ export default function VolunteerDashboard() {
               <div
                 className={`p-6 ${["bg-blue-50", "bg-green-50", "bg-orange-50"][index % 3]} flex items-center justify-between gap-3`}
               >
-                {/* ИСПРАВЛЕНО: Если типа нет, пишем "Без направления" */}
                 <span className="text-xs uppercase font-bold tracking-widest text-slate-500">
                   {event.volunteer_type ? TYPE_NAMES[event.volunteer_type] : "Без направления"}
                 </span>
@@ -165,7 +207,6 @@ export default function VolunteerDashboard() {
                   {event.description}
                 </p>
                 
-                {/* Остальная часть карточки без изменений */}
                 {activity ? (
                   <div className="space-y-3">
                     <Status status={activity.status} />
