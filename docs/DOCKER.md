@@ -53,7 +53,7 @@ Docker создаёт отдельную базу. Перенос существ
 ```sh
 docker compose exec backend python manage.py check
 docker compose exec backend python manage.py migrate --check
-docker compose exec backend python manage.py test accounts.test_progression catalog.test_refunds_templates catalog.test_coefficients catalog.tests catalog.test_concurrency --settings=config.test_settings --noinput
+docker compose exec backend python manage.py test config.test_deployment accounts.test_progression catalog.test_merge_types catalog.test_refunds_templates catalog.test_coefficients catalog.tests catalog.test_concurrency --settings=config.test_settings --noinput
 ```
 
 Тесты используют отдельную PostgreSQL базу. В полном старом наборе остаются проверки удалённого Person

@@ -133,7 +133,7 @@ npm run build
 Основные backend-сценарии на отдельной PostgreSQL:
 
 ```sh
-docker compose exec backend python manage.py test config.test_deployment accounts.test_progression catalog.test_refunds_templates catalog.test_coefficients catalog.tests catalog.test_concurrency --settings=config.test_settings --noinput
+docker compose exec backend python manage.py test config.test_deployment accounts.test_progression catalog.test_merge_types catalog.test_refunds_templates catalog.test_coefficients catalog.tests catalog.test_concurrency --settings=config.test_settings --noinput
 ```
 
 У полного исторического набора есть устаревшие проверки удалённого Person и прежних миграций,
