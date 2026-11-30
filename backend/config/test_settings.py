@@ -1,5 +1,5 @@
-"""File-backed SQLite is required for meaningful concurrent transaction tests."""
+"""Run tests in an isolated PostgreSQL database."""
 
 from .settings import *  # noqa: F403
 
-DATABASES["default"]["TEST"] = {"NAME": BASE_DIR / "test_concurrency.sqlite3"}
+DATABASES["default"]["TEST"] = {"NAME": "test_volunteering"}

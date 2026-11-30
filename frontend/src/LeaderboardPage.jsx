@@ -10,7 +10,7 @@ export default function LeaderboardPage() {
   // Запрашиваем данные с бэкенда при смене периода
   const { data, loading, error, reload } = useResource(`leaderboard/?period=${period}`);
 
-  const leaders = data?.results || [];
+  const leaders = loading || error ? [] : data?.results || [];
 
   return (
     <div className="max-w-5xl mx-auto py-8 px-4">
@@ -26,12 +26,13 @@ export default function LeaderboardPage() {
         <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
           {[
             { id: "all", label: "За все время" },
-            { id: "month", label: "За месяц" },
-            { id: "half_year", label: "За полгода" },
+            { id: "month", label: "За 30 дней" },
+            { id: "half_year", label: "За 180 дней" },
           ].map((p) => (
             <button
               key={p.id}
               onClick={() => setPeriod(p.id)}
+              aria-pressed={period === p.id}
               className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
                 period === p.id
                   ? "bg-white dark:bg-slate-700 text-[#1e4b8f] dark:text-white shadow-sm"
@@ -44,6 +45,7 @@ export default function LeaderboardPage() {
         </div>
       </div>
 
+      <p className="text-sm text-slate-500 mb-4">Места определяются по подтверждённым часам за выбранный период. При равных часах место общее. Уровень и достижения учитывают всё время.</p>
       <ResourceError error={error} retry={reload} />
       {loading && <Loading />}
 
@@ -67,11 +69,11 @@ export default function LeaderboardPage() {
                   <th className="py-4 px-4 md:px-6 font-semibold text-center hidden sm:table-cell">Ачивки</th>
                   
                   <th className="py-4 px-4 md:px-6 font-semibold text-right">Часы</th>
-                  <th className="py-4 px-4 md:px-6 font-semibold text-right">Койны</th>
+                  <th className="py-4 px-4 md:px-6 font-semibold text-right">Начислено койнов</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
-                {leaders.map((leader, index) => {
+                {leaders.map((leader) => {
                   const isCurrentUser = user?.username === leader.username;
                   
                   return (
@@ -84,12 +86,12 @@ export default function LeaderboardPage() {
                       {/* Место */}
                       <td className="py-4 px-4 md:px-6">
                         <div className={`w-8 h-8 flex items-center justify-center rounded-full font-bold text-sm ${
-                          index === 0 ? "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/50 dark:text-yellow-400" :
-                          index === 1 ? "bg-slate-200 text-slate-700 dark:bg-slate-600 dark:text-slate-200" :
-                          index === 2 ? "bg-orange-100 text-orange-800 dark:bg-orange-900/50 dark:text-orange-400" :
+                          leader.rank === 1 ? "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/50 dark:text-yellow-400" :
+                          leader.rank === 2 ? "bg-slate-200 text-slate-700 dark:bg-slate-600 dark:text-slate-200" :
+                          leader.rank === 3 ? "bg-orange-100 text-orange-800 dark:bg-orange-900/50 dark:text-orange-400" :
                           "text-slate-400 dark:text-slate-500"
                         }`}>
-                          {index + 1}
+                          {leader.rank}
                         </div>
                       </td>
 

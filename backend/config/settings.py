@@ -139,6 +139,8 @@ STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+JAZZMIN_SETTINGS = {"custom_css": "css/admin-sidebar.css"}
+
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "shop:index"
 LOGOUT_REDIRECT_URL = "shop:index"

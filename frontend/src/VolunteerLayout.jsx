@@ -13,12 +13,12 @@ const VolunteerLayout = () => {
   const userLogin = user?.name || user?.username || "Волонтер";
   const initials = userLogin.substring(0, 2).toUpperCase();
 
-  // === ЛОГИКА УРОВНЯ ===
-  // 10 часов = 1 уровень
-  const totalHours = parseFloat(user?.confirmed_hours || "0");
-  const currentLevel = Math.floor(totalHours / 10) + 1;
-  const hoursInCurrentLevel = totalHours % 10;
-  const progressPercent = (hoursInCurrentLevel / 10) * 100;
+  const { level: currentLevel, progress, required } = user?.level_progress ?? {
+    level: 1,
+    progress: 0,
+    required: 20,
+  };
+  const progressPercent = (progress / required) * 100;
 
   // Состояние для мобильного меню
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -140,7 +140,7 @@ const VolunteerLayout = () => {
                   </button>
                 </div>
                 
-                <div className="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full mt-1.5 overflow-hidden" title={`${hoursInCurrentLevel} из 10 часов до ${currentLevel + 1} уровня`}>
+                <div className="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full mt-1.5 overflow-hidden" title={`${progress} из ${required} XP до ${currentLevel + 1} уровня`}>
                   <div
                     className="bg-[#8cd646] h-1.5 rounded-full transition-all duration-500"
                     style={{ width: `${progressPercent}%` }}
@@ -217,7 +217,7 @@ const VolunteerLayout = () => {
                   />
                 </div>
                 <div className="flex justify-between items-center mt-2">
-                   <span className="text-[10px] text-slate-500 dark:text-slate-400">{hoursInCurrentLevel} / 10 ч. до след. уровня</span>
+                   <span className="text-[10px] text-slate-500 dark:text-slate-400">{progress} / {required} XP до след. уровня</span>
                    <button onClick={handleLogout} className="text-sm text-blue-600 dark:text-blue-400 hover:underline font-medium">Сменить</button>
                 </div>
               </div>
@@ -233,9 +233,6 @@ const VolunteerLayout = () => {
       <Outlet context={{ userLogin }} />
 
       {/* Плавающая кнопка помощи */}
-      <button className="fixed bottom-6 right-6 w-12 h-12 bg-slate-800 dark:bg-slate-700 text-white rounded-full flex items-center justify-center shadow-xl hover:bg-slate-700 dark:hover:bg-slate-600 transition-colors z-40">
-        <span className="font-bold text-xl">?</span>
-      </button>
     </div>
   );
 };

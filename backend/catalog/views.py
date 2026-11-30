@@ -2,6 +2,7 @@ import json
 from functools import wraps
 
 from accounts.models import VolunteerProfile
+from accounts.progression import level_progress
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
 from django.db import transaction, IntegrityError
@@ -282,7 +283,10 @@ def me(request):
     approved_events = Activity.objects.filter(volunteer=request.user, status="approved").count()
     
     # Получаем список достижений
-    achievements = get_achievements(total_hours, balance, approved_events)
+    earned_coins = Activity.objects.filter(
+        volunteer=request.user, status=Activity.Status.APPROVED
+    ).aggregate(total=Sum("coins_awarded"))["total"] or 0
+    achievements = get_achievements(total_hours, earned_coins, approved_events)
     achievements_count = sum(1 for a in achievements if a["unlocked"])
 
     return JsonResponse(
@@ -298,6 +302,7 @@ def me(request):
             "can_manage_events": request.user.is_staff and request.user.has_perm("catalog.add_event"),
             "balance": balance,
             "confirmed_hours": str(profile.confirmed_hours) if profile else "0.0",
+            "level_progress": level_progress(profile.confirmed_hours if profile else 0),
             "is_staff": request.user.is_staff,
             "can_review": request.user.is_staff and request.user.has_perm("catalog.review_activity"),
             # ДОБАВЛЕНО:
@@ -548,56 +553,45 @@ from datetime import timedelta
 @endpoint(["GET"], public=True)
 def leaderboard(request):
     from django.db.models import Count, Q
+
     period = request.GET.get("period", "all")
-    
-    # Аннотируем каждый профиль количеством его подтвержденных активностей
-    profiles = VolunteerProfile.objects.select_related("user").exclude(user__is_staff=True).annotate(
-        approved_events=Count('user__activities', filter=Q(user__activities__status='approved'))
-    )
-
-    if period == "all":
-        profiles = profiles.order_by("-confirmed_hours")[:50]
-        results = []
-        for p in profiles:
-            hours = float(p.confirmed_hours)
-            ach_count = sum(1 for a in get_achievements(hours, p.balance, p.approved_events) if a["unlocked"])
-            results.append({
-                "username": p.user.username,
-                "hours": hours,
-                "coins": p.balance,
-                "level": int(hours // 10) + 1,
-                "achievements_count": ach_count, # <--- ДОБАВЛЕНО
-            })
-    else:
+    if period not in ("all", "month", "half_year", "half"):
+        raise ValidationError("Неизвестный период рейтинга.")
+    approved = Q(user__activities__status=Activity.Status.APPROVED)
+    period_filter = approved
+    if period != "all":
         days = 30 if period == "month" else 180
-        start_date = timezone.now() - timedelta(days=days)
-        
-        stats = (
-            Activity.objects.filter(status="approved", reviewed_at__gte=start_date)
-            .values("volunteer__username", "volunteer__volunteerprofile__balance", "volunteer__volunteerprofile__confirmed_hours")
-            .annotate(
-                total_hours=Sum("confirmed_hours"),
-                total_coins=Sum("coins_awarded"),
-                events_count=Count("id")
-            )
-            .order_by("-total_hours")[:50]
+        period_filter &= Q(user__activities__reviewed_at__gte=timezone.now() - timedelta(days=days))
+    profiles = (
+        VolunteerProfile.objects.select_related("user")
+        .filter(user__is_active=True, user__is_staff=False)
+        .annotate(
+            ranked_hours=Sum("user__activities__confirmed_hours", filter=period_filter),
+            ranked_coins=Sum("user__activities__coins_awarded", filter=period_filter),
+            lifetime_coins=Sum("user__activities__coins_awarded", filter=approved),
+            approved_events=Count("user__activities", filter=approved),
         )
-        
-        results = []
-        for s in stats:
-            # Для периода берем общие ачивки (так логичнее, они же не сгорают)
-            total_h = float(s["volunteer__volunteerprofile__confirmed_hours"] or 0)
-            total_c = int(s["volunteer__volunteerprofile__balance"] or 0)
-            ach_count = sum(1 for a in get_achievements(total_h, total_c, s["events_count"]) if a["unlocked"])
-            
-            results.append({
-                "username": s["volunteer__username"],
-                "hours": float(s["total_hours"] or 0),
-                "coins": int(s["total_coins"] or 0),
-                "level": int(total_h // 10) + 1,
-                "achievements_count": ach_count, # <--- ДОБАВЛЕНО
-            })
-
+        .filter(ranked_hours__gt=0)
+        .order_by("-ranked_hours", "user__username", "user_id")[:50]
+    )
+    results = []
+    rank = 0
+    previous_hours = None
+    for position, profile in enumerate(profiles, 1):
+        if profile.ranked_hours != previous_hours:
+            rank = position
+            previous_hours = profile.ranked_hours
+        achievements = get_achievements(
+            profile.confirmed_hours, profile.lifetime_coins or 0, profile.approved_events
+        )
+        results.append({
+            "username": profile.user.username,
+            "rank": rank,
+            "hours": float(profile.ranked_hours),
+            "coins": profile.ranked_coins or 0,
+            "level": level_progress(profile.confirmed_hours)["level"],
+            "achievements_count": sum(item["unlocked"] for item in achievements),
+        })
     return JsonResponse({"results": results})
 
 

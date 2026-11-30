@@ -21,12 +21,13 @@ export default function VolunteerProfile() {
   
   const rows = activities.data?.results || [];
   
-  // === ЛОГИКА УРОВНЯ ===
-  const totalHours = parseFloat(user?.confirmed_hours || "0");
-  const currentLevel = Math.floor(totalHours / 10) + 1;
-  const hoursInCurrentLevel = totalHours % 10;
-  const progressPercent = (hoursInCurrentLevel / 10) * 100;
-  const hoursToNextLevel = 10 - hoursInCurrentLevel;
+  const { level: currentLevel, progress, required } = user?.level_progress ?? {
+    level: 1,
+    progress: 0,
+    required: 20,
+  };
+  const progressPercent = (progress / required) * 100;
+  const totalHours = user.confirmed_hours;
 
   const reload = () => {
     activities.reload();
@@ -69,7 +70,7 @@ export default function VolunteerProfile() {
           </div>
           <div className="text-right hidden sm:block">
             <p className="text-sm text-slate-500 dark:text-slate-400">До уровня {currentLevel + 1}</p>
-            <p className="font-bold text-green-600 dark:text-[#8cd646]">Осталось {hoursToNextLevel} ч.</p>
+            <p className="font-bold text-green-600 dark:text-[#8cd646]">Осталось {required - progress} XP</p>
           </div>
         </div>
         
@@ -81,7 +82,7 @@ export default function VolunteerProfile() {
           ></div>
         </div>
         <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400 font-medium">
-          <span>{hoursInCurrentLevel} / 10 ч.</span>
+          <span>{progress} / {required} XP</span>
           <span>{Math.round(progressPercent)}%</span>
         </div>
       </div>
