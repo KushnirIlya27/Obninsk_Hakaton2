@@ -1,5 +1,7 @@
 # Обновление: шаблоны мероприятий и возврат койнов
 
+> Historical archive instructions. Current paths and Docker startup are documented in docs/STRUCTURE.md and docs/DOCKER.md.
+
 Это обновление для ранее выданного объединённого проекта React + Django.
 
 ## Установка на работающий проект

@@ -1,5 +1,7 @@
 # Обновление frontend: логотип, ЧаВо и темы
 
+> Historical archive instructions. Current paths and Docker startup are documented in docs/STRUCTURE.md and docs/DOCKER.md.
+
 ## Установка
 
 1. Остановите frontend через Ctrl+C в его окне.
@@ -56,9 +58,9 @@ Django должен быть запущен прежним способом. Н�
 После проверки вернитесь в корень репозитория:
 
 ```powershell
-cd ..\..
+cd ..
 git status
-git add FRONTEND FRONTEND-UPDATE.md
+git add frontend FRONTEND-UPDATE.md
 git diff --cached --stat
 git commit -m "Polish frontend branding, FAQ and light/dark themes"
 git push -u origin feature/frontend-polish
