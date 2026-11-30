@@ -58,6 +58,9 @@ cover/
 
 # Django stuff:
 *.log
+
+# Collected Django assets inside the backend container or local checks
+backend/staticfiles/
 local_settings.py
 db.sqlite3
 db.sqlite3-journal

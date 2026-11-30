@@ -1,2 +1,5 @@
 Django==6.0.9
+django-jazzmin==3.0.5
+psycopg[binary]>=3.2
 whitenoise>=6.6.0
+gunicorn>=23,<24
