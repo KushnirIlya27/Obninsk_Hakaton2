@@ -7,7 +7,7 @@
 1. Остановите оба сервера. Скопируйте папку Obninsk_Hakaton2_ready целиком в резервную копию.
 2. Распакуйте содержимое этого архива в Obninsk_Hakaton2_ready, согласившись заменить одноимённые файлы. Папки FRONTEND и Obninsk_Hakaton2 должны объединиться с существующими, а не оказаться во вложенной папке обновления.
 3. Запустите Start-Backend.cmd. Он сам применит новую миграцию. Не удаляйте db.sqlite3, старые миграции и .venv.
-4. Запустите frontend прежним способом. Для доступа с телефона: из FRONTEND/my-volunteer-app выполните `npm run dev -- --host 0.0.0.0`.
+4. Запустите frontend прежним способом. Для доступа с телефона: из frontend выполните `npm run dev -- --host 0.0.0.0`.
 5. Обновите страницу браузера. Настройки settings.py, в том числе ALLOWED_HOSTS и CSRF_TRUSTED_ORIGINS, архив не заменяет. База и существующие балансы сохраняются.
 
 ## Что проверить
@@ -43,9 +43,9 @@ robocopy ..\Obninsk_Hakaton2_ready . /E /XD .git .venv venv node_modules dist .i
 Проверьте перенесённую копию из корня исходного репозитория (если здесь нет .venv, сначала запустите Start-Backend.cmd для её создания, затем остановите сервер):
 
 ```powershell
-.\.venv\Scripts\python.exe .\Obninsk_Hakaton2\manage.py migrate
-.\.venv\Scripts\python.exe .\Obninsk_Hakaton2\manage.py test accounts catalog shop --settings=Obninsk_Hakaton2.test_settings --noinput
-Push-Location .\FRONTEND\my-volunteer-app
+.\.venv\Scripts\python.exe .\backend\manage.py migrate
+.\.venv\Scripts\python.exe .\backend\manage.py test accounts catalog shop --settings=config.test_settings --noinput
+Push-Location .\frontend
 npm ci
 npm run lint
 npm run build

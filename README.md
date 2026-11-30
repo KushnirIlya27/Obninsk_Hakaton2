@@ -110,15 +110,15 @@ python -m venv .venv
 
 ```bash
 python -m pip install -r requirements.txt
-python Obninsk_Hakaton2/manage.py migrate
-python Obninsk_Hakaton2/manage.py seed_demo
-python Obninsk_Hakaton2/manage.py runserver 127.0.0.1:8000
+python backend/manage.py migrate
+python backend/manage.py seed_demo
+python backend/manage.py runserver 127.0.0.1:8000
 ```
 
 В другом терминале:
 
 ```bash
-cd FRONTEND/my-volunteer-app
+cd frontend
 npm ci
 npm run dev
 ```
@@ -139,15 +139,15 @@ Preview работает на `http://127.0.0.1:4173/` и тоже исполь�
 Из корня, с Python-зависимостями в активном окружении:
 
 ```bash
-python Obninsk_Hakaton2/manage.py test accounts catalog shop --settings=Obninsk_Hakaton2.test_settings --noinput
-python Obninsk_Hakaton2/manage.py check
-python Obninsk_Hakaton2/manage.py makemigrations --check --dry-run
+python backend/manage.py test accounts catalog shop --settings=config.test_settings --noinput
+python backend/manage.py check
+python backend/manage.py makemigrations --check --dry-run
 ```
 
 Frontend:
 
 ```bash
-cd FRONTEND/my-volunteer-app
+cd frontend
 npm run lint
 npm run build
 npm run test:integration
@@ -173,7 +173,7 @@ npm run test:e2e
 ## Структура
 
 ```text
-FRONTEND/my-volunteer-app/
+frontend/
   src/auth/                 — сессия и проверка входа
   src/lib/api.js            — JSON API, CSRF и ошибки
   src/lib/useResource.js    — загрузка и обновление данных
@@ -223,8 +223,8 @@ Start-Frontend.cmd
 
 1. ПК и телефон подключите к одной локальной сети.
 2. Backend оставьте на `127.0.0.1:8000`: запросы к нему передаёт Vite.
-3. Из `FRONTEND/my-volunteer-app` запустите `npm run dev -- --host 0.0.0.0`.
-4. В `Obninsk_Hakaton2/Obninsk_Hakaton2/settings.py` добавьте IP ПК в `ALLOWED_HOSTS` и frontend-origin в `CSRF_TRUSTED_ORIGINS`. Например, если IP ПК `192.168.1.162`:
+3. Из `frontend` запустите `npm run dev -- --host 0.0.0.0`.
+4. В `backend/config/settings.py` добавьте IP ПК в `ALLOWED_HOSTS` и frontend-origin в `CSRF_TRUSTED_ORIGINS`. Например, если IP ПК `192.168.1.162`:
 
 ```python
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "192.168.1.162"]
@@ -369,7 +369,7 @@ git push origin --delete integration/ready-polish
 
 | Файл относительно корня проекта | Что менять согласованно |
 |---|---|
-| `FRONTEND/my-volunteer-app/src/CoordinatorDashboard.jsx` | Начальное состояние `coefficient`, HTML-поля min/max/step |
+| `frontend/src/CoordinatorDashboard.jsx` | Начальное состояние `coefficient`, HTML-поля min/max/step |
 | `Obninsk_Hakaton2/catalog/services.py` | `validate_multiplier`, серверный диапазон и шаг; значения по умолчанию в `review_activity` |
 | `Obninsk_Hakaton2/catalog/forms.py` | `ReviewForm.multiplier`: min_value, max_value, step_size, initial, widget и запасное значение в clean |
 | `Obninsk_Hakaton2/catalog/models.py` | `Activity.multiplier`: default, validators и ограничения модели/БД |
@@ -378,9 +378,9 @@ git push origin --delete integration/ready-polish
 При изменении поля или ограничений модели создайте и примените новую миграцию, затем проверьте backend-тесты и frontend-сборку. Старые миграции не редактируйте:
 
 ```powershell
-.\.venv\Scripts\python.exe .\Obninsk_Hakaton2\manage.py makemigrations catalog
-.\.venv\Scripts\python.exe .\Obninsk_Hakaton2\manage.py migrate
-.\.venv\Scripts\python.exe .\Obninsk_Hakaton2\manage.py test accounts catalog shop --settings=Obninsk_Hakaton2.test_settings --noinput
+.\.venv\Scripts\python.exe .\backend\manage.py makemigrations catalog
+.\.venv\Scripts\python.exe .\backend\manage.py migrate
+.\.venv\Scripts\python.exe .\backend\manage.py test accounts catalog shop --settings=config.test_settings --noinput
 ```
 
 У старого ограничения БД исторически осталась нижняя граница 0.10 для совместимости существующих записей. Текущие формы, валидаторы и сервис разрешают новые решения только от 1.00. Не ориентируйтесь только на одну строку ограничения БД. Изменение правил не должно пересчитывать уже подтверждённые участия.

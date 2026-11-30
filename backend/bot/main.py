@@ -11,7 +11,7 @@ from aiogram import Bot, Dispatcher, F
 from aiogram.filters import CommandStart
 from aiogram.types import Message, ReplyKeyboardMarkup, KeyboardButton
 
-from config import BotK
+from bot.config import BotK
 
 from setup_django import setup as setup_django
 setup_django()

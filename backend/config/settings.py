@@ -64,7 +64,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-ROOT_URLCONF = "Obninsk_Hakaton2.urls"
+ROOT_URLCONF = "config.urls"
 
 TEMPLATES = [
     {
@@ -81,7 +81,7 @@ TEMPLATES = [
     },
 ]
 
-WSGI_APPLICATION = "Obninsk_Hakaton2.wsgi.application"
+WSGI_APPLICATION = "config.wsgi.application"
 
 
 # Database

@@ -1,6 +1,6 @@
 @echo off
 setlocal
-cd /d "%~dp0FRONTEND\my-volunteer-app"
+cd /d "%~dp0frontend"
 call npm ci --no-audit --no-fund
 if errorlevel 1 goto failed
 echo App: http://127.0.0.1:5173 - keep this window open.

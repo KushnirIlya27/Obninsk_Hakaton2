@@ -11,7 +11,7 @@
 Откройте PowerShell в корне репозитория:
 
 ```powershell
-cd .\FRONTEND\my-volunteer-app
+cd .\frontend
 npm.cmd ci
 npm.cmd run test:ui
 npm.cmd run lint

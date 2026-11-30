@@ -24,7 +24,7 @@ class ConcurrentOperationsTests(TransactionTestCase):
     def setUp(self):
         if "memory" in str(connection.settings_dict["NAME"]):
             self.skipTest(
-                "Run with --settings=Obninsk_Hakaton2.test_settings for file-backed SQLite."
+                "Run with --settings=config.test_settings for file-backed SQLite."
             )
         User = get_user_model()
         self.volunteer = User.objects.create_user("concurrent-volunteer")
