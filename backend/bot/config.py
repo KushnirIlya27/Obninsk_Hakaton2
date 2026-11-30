@@ -1,1 +1,3 @@
-BotK = "8688483837:AAGyXpl00JmJ8RE7yThJo8U0g3YcO4HmtlQ"
+import os
+
+BotK = os.environ.get("BOT_TOKEN", "")

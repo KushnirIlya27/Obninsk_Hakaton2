@@ -21,6 +21,8 @@ from accounts.models import VolunteerProfile
 from catalog.models import Event
 
 BOT_TOKEN = BotK
+if not BOT_TOKEN:
+    raise RuntimeError("Set BOT_TOKEN before starting the Telegram bot.")
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
 
