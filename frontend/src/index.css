@@ -65,6 +65,14 @@ body {
   padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
   background: var(--page-bg);
 }
+.app-shell--auth {
+  padding-bottom: 0;
+}
+@media (min-width: 768px) {
+  .app-shell--home {
+    padding-bottom: 0;
+  }
+}
 .brand-logo {
   background: #fff;
   padding: 2px;

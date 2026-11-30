@@ -1,4 +1,3 @@
-import FaqHelp from "./components/FaqHelp";
 import BrandLogo from "./components/BrandLogo";
 import { useResource } from "./lib/useResource";
 import { Link } from "react-router-dom";
@@ -197,7 +196,6 @@ const WelcomePage = () => {
           </div>
         </div>
 
-        <FaqHelp />
       </div>
     </div>
   );

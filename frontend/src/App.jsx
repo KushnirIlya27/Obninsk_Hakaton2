@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, matchPath, useLocation } from "react-router-dom";
 import WelcomePage from "./WelcomePage";
 import LoginPage from "./LoginPage";
 import CoordinatorPage from "./CoordinatorPage";
@@ -10,15 +10,22 @@ import VolunteerProfile from "./VolunteerProfile";
 import CoordinatorDashboard from "./CoordinatorDashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
 import ThemeToggle from "./components/ThemeToggle";
+import FaqHelp from "./components/FaqHelp";
 import AuthProvider from "./auth/AuthProvider";
 
 // 1. НЕ ЗАБУДЬ ИМПОРТИРОВАТЬ СТРАНИЦУ ЛИДЕРОВ
 import LeaderboardPage from "./LeaderboardPage"; 
 
 export default function App() {
+  const { pathname } = useLocation();
+  const isAuthPage = ["/login", "/volunteer"].some((path) => matchPath(path, pathname));
+  const isHomePage = pathname === "/";
+
   return (
     <AuthProvider>
-      <div className="app-shell relative h-full">
+      {/* ИЗМЕНЕНО: добавлены relative и min-h-screen для правильного позиционирования */}
+      <div className={`app-shell relative min-h-screen${isAuthPage ? " app-shell--auth" : ""}${isHomePage ? " app-shell--home" : ""}`}>
+        <FaqHelp />
         <Routes>
           <Route path="/" element={<WelcomePage />} />
           <Route path="/login" element={<LoginPage />} />

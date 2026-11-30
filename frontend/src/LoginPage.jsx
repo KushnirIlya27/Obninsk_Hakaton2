@@ -95,7 +95,7 @@ const LoginPage = () => {
 
       {/* ПРАВАЯ ПАНЕЛЬ */}
       {/* ИЗМЕНЕНО: добавлены md:h-full и md:overflow-y-auto */}
-      <div className="w-full md:w-1/2 bg-white flex items-center justify-center p-6 md:p-12 md:h-full md:overflow-y-auto">
+      <div className="w-full md:w-1/2 bg-white flex items-center justify-center p-6 pb-20 md:p-12 md:h-full md:overflow-y-auto">
         <div className="w-full max-w-md">
           <div className="mb-8">
             <h2 className="text-xs font-bold text-green-600 tracking-wider uppercase mb-2">

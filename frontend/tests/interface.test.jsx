@@ -37,12 +37,16 @@ function mount(path) {
   return render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
 }
 
-for (const path of ["/", "/login", "/volunteer", "/coordinator", "/dashboard", "/dashboard/rewards", "/dashboard/profile", "/coordinator-dashboard"]) {
+for (const path of ["/", "/login", "/volunteer", "/coordinator", "/dashboard", "/dashboard/rewards", "/dashboard/leaderboard", "/dashboard/profile", "/coordinator-dashboard"]) {
   test(`Real logo and theme control are available at ${path}`, async () => {
     mount(path);
     const logos = await screen.findAllByAltText("Цифровой волонтёр ИАТЭ");
     expect(logos.some(logo => logo.getAttribute("src") === "/logo.png")).toBe(true);
     expect(screen.getByRole("button", { name: "Включить тёмную тему" })).toBeTruthy();
+    const help = screen.getByRole("button", { name: "ЧаВо" });
+    fireEvent.click(help);
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Закрыть ЧаВо" }));
     expect(screen.queryByText(/демо-режим|демонстрационная|учебная система/i)).toBeNull();
   });
 }
